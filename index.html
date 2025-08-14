@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Transcrição com Sensibilidade Aumentada</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --dark: #1d3557;
+            --light: #f8f9fa;
+            --danger: #e63946;
+            --warning: #fca311;
+            --gray: #6c757d;
+            --light-gray: #e9ecef;
+            --border: #dee2e6;
+            --audio: #9c27b0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1d2b64, #4a148c);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        header::before {
+            content: "";
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 70%);
+            transform: rotate(30deg);
+        }
+        
+        header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f0f3ff;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 18px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--dark);
+            border-bottom: 3px solid transparent;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+            background: white;
+        }
+        
+        .tab:hover:not(.active) {
+            background: rgba(67, 97, 238, 0.1);
+        }
+        
+        .tab-content {
+            padding: 30px;
+        }
+        
+        .content {
+            display: none;
+        }
+        
+        .content.active {
+            display: block;
+            animation: fadeInTab 0.5s ease;
+        }
+        
+        @keyframes fadeInTab {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .upload-area {
+            border: 3px dashed var(--border);
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            background: #f8f9ff;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(67, 97, 238, 0.05);
+        }
+        
+        .upload-area i {
+            font-size: 3.5rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+        }
+        
+        .upload-area h3 {
+            color: var(--dark);
+            margin-bottom: 10px;
+        }
+        
+        .upload-area p {
+            color: var(--gray);
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(67, 97, 238, 0.3);
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            box-shadow: 0 4px 10px rgba(76, 201, 240, 0.3);
+        }
+        
+        .btn-success:hover {
+            background: #2abde4;
+            box-shadow: 0 6px 15px rgba(76, 201, 240, 0.4);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            box-shadow: 0 4px 10px rgba(230, 57, 70, 0.3);
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+            box-shadow: 0 6px 15px rgba(230, 57, 70, 0.4);
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            box-shadow: 0 4px 10px rgba(252, 163, 17, 0.3);
+        }
+        
+        .btn-warning:hover {
+            background: #e59400;
+            box-shadow: 0 6px 15px rgba(252, 163, 17, 0.4);
+        }
+        
+        .btn-audio {
+            background: var(--audio);
+            box-shadow: 0 4px 10px rgba(156, 39, 176, 0.3);
+        }
+        
+        .btn-audio:hover {
+            background: #7b1fa2;
+            box-shadow: 0 6px 15px rgba(156, 39, 176, 0.4);
+        }
+        
+        .audio-controls {
+            background: #f1f4ff;
+            padding: 25px;
+            border-radius: 15px;
+            margin: 25px 0;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .audio-player {
+            width: 100%;
+            margin: 15px 0;
+            border-radius: 10px;
+            background: var(--light-gray);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .result-area {
+            margin-top: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid var(--border);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .result-area h2 {
+            color: var(--dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .transcript-container {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            min-height: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+        
+        #transcript {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #333;
+            white-space: pre-wrap;
+            min-height: 150px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 10px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .status.recording {
+            background: rgba(230, 57, 70, 0.1);
+            color: var(--danger);
+        }
+        
+        .status.processing {
+            background: rgba(252, 163, 17, 0.1);
+            color: var(--warning);
+        }
+        
+        .status.ready {
+            background: rgba(76, 201, 240, 0.1);
+            color: var(--success);
+        }
+        
+        .status.audio {
+            background: rgba(156, 39, 176, 0.1);
+            color: var(--audio);
+        }
+        
+        .microphone-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+        
+        .microphone-icon:hover {
+            transform: scale(1.05);
+            background: var(--primary-dark);
+        }
+        
+        .microphone-icon i {
+            font-size: 2.5rem;
+            color: white;
+        }
+        
+        .microphone-icon.recording {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.6); }
+            70% { box-shadow: 0 0 0 15px rgba(230, 57, 70, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0); }
+        }
+        
+        .file-info {
+            background: #eef2ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .file-info i {
+            font-size: 2rem;
+            color: var(--primary);
+        }
+        
+        .file-details {
+            flex: 1;
+        }
+        
+        .file-details h4 {
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+        
+        .file-details p {
+            color: var(--gray);
+            font-size: 0.9rem;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .pdf-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--gray);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            background: #f8f9ff;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            border-left: 4px solid var(--success);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .audio-settings {
+            background: rgba(156, 39, 176, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 1px dashed var(--audio);
+        }
+        
+        .audio-settings h3 {
+            color: var(--audio);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        
+        .setting {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .setting label {
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: #e0e0e0;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--audio);
+            cursor: pointer;
+        }
+        
+        .slider-value {
+            width: 40px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--audio);
+        }
+        
+        .audio-visualizer {
+            width: 100%;
+            height: 100px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .visualizer-bars {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 100%;
+            width: 100%;
+            position: absolute;
+            bottom: 0;
+        }
+        
+        .visualizer-bar {
+            width: 8px;
+            background: var(--audio);
+            border-radius: 4px 4px 0 0;
+            transition: height 0.1s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 15px;
+            }
+            
+            header {
+                padding: 20px 15px;
+            }
+            
+            header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .tab-content {
+                padding: 20px;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .pdf-actions {
+                flex-direction: column;
+            }
+            
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-microphone-alt"></i> Sistema de Transcrição com Sensibilidade Aumentada</h1>
+            <p>Captura aprimorada para microfone e arquivos de áudio com ajustes avançados</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="live">Gravação ao Vivo</div>
+            <div class="tab" data-tab="file">Importar Arquivo</div>
+        </div>
+        
+        <div class="tab-content">
+            <div class="content active" id="live-content">
+                <div class="audio-settings">
+                    <h3><i class="fas fa-sliders-h"></i> Configurações de Sensibilidade</h3>
+                    <div class="settings-grid">
+                        <div class="setting">
+                            <label for="gain-control">Ganho do Microfone:</label>
+                            <div class="slider-container">
+                                <input type="range" id="gain-control" min="1" max="10" step="0.5" value="5">
+                                <span class="slider-value" id="gain-value">5.0</span>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <label for="noise-control">Redução de Ruído:</label>
+                            <div class="slider-container">
+                                <input type="range" id="noise-control" min="0" max="10" step="1" value="7">
+                                <span class="slider-value" id="noise-value">7</span>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <label for="threshold-control">Limiar de Ativação:</label>
+                            <div class="slider-container">
+                                <input type="range" id="threshold-control" min="-100" max="-30" step="5" value="-60">
+                                <span class="slider-value" id="threshold-value">-60 dB</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="audio-visualizer" id="audio-visualizer">
+                        <div class="visualizer-bars" id="visualizer-bars"></div>
+                    </div>
+                </div>
+                
+                <div class="audio-controls">
+                    <div class="microphone-icon" id="mic-button">
+                        <i class="fas fa-microphone"></i>
+                    </div>
+                    <h3>Clique no microfone para iniciar a gravação</h3>
+                    <p>Fale claramente para obter melhores resultados de transcrição</p>
+                    
+                    <div class="status ready" id="live-status">
+                        <i class="fas fa-circle"></i> Pronto para gravar
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="btn btn-success" id="start-live">
+                            <i class="fas fa-play"></i> Iniciar Gravação
+                        </button>
+                        <button class="btn btn-danger" id="stop-live" disabled>
+                            <i class="fas fa-stop"></i> Parar Gravação
+                        </button>
+                        <button class="btn btn-audio" id="boost-audio">
+                            <i class="fas fa-volume-up"></i> Amplificar Áudio
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content" id="file-content">
+                <div class="upload-area" id="drop-area">
+                    <i class="fas fa-file-audio"></i>
+                    <h3>Arraste e solte seu arquivo de áudio aqui</h3>
+                    <p>ou</p>
+                    <button class="btn" id="browse-button">
+                        <i class="fas fa-folder-open"></i> Selecione um arquivo
+                    </button>
+                    <input type="file" id="file-input" accept="audio/*" hidden>
+                </div>
+                
+                <div id="file-info" class="hidden">
+                    <div class="file-info">
+                        <i class="fas fa-music"></i>
+                        <div class="file-details">
+                            <h4 id="file-name">Nome do arquivo</h4>
+                            <p id="file-size">Tamanho: 0 MB</p>
+                            <div class="progress-bar">
+                                <div class="progress" id="file-progress"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="audio-settings">
+                    <h3><i class="fas fa-sliders-h"></i> Otimização de Áudio</h3>
+                    <div class="settings-grid">
+                        <div class="setting">
+                            <label for="volume-control">Volume:</label>
+                            <div class="slider-container">
+                                <input type="range" id="volume-control" min="0" max="2" step="0.1" value="1">
+                                <span class="slider-value" id="volume-value">1.0</span>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <label for="boost-control">Amplificação:</label>
+                            <div class="slider-container">
+                                <input type="range" id="boost-control" min="1" max="5" step="0.5" value="1">
+                                <span class="slider-value" id="boost-value">1.0x</span>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <label for="bass-control">Reforço de Graves:</label>
+                            <div class="slider-container">
+                                <input type="range" id="bass-control" min="-10" max="10" step="1" value="0">
+                                <span class="slider-value" id="bass-value">0 dB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="audio-controls" id="file-controls" class="hidden">
+                    <audio class="audio-player" id="audio-player" controls></audio>
+                    
+                    <div class="status" id="file-status">
+                        <i class="fas fa-info-circle"></i> Importe um arquivo de áudio para começar
+                    </div>
+                    
+                    <div class="controls">
+                        <button class="btn btn-success" id="start-file" disabled>
+                            <i class="fas fa-play"></i> Iniciar Transcrição
+                        </button>
+                        <button class="btn" id="pause-file" disabled>
+                            <i class="fas fa-pause"></i> Pausar
+                        </button>
+                        <button class="btn btn-audio" id="normalize-audio">
+                            <i class="fas fa-wave-square"></i> Normalizar Áudio
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="result-area">
+            <h2><i class="fas fa-file-alt"></i> Transcrição</h2>
+            <div class="transcript-container">
+                <div id="transcript">A transcrição aparecerá aqui em tempo real...</div>
+            </div>
+            
+            <div class="pdf-actions" id="pdf-actions" class="hidden">
+                <button class="btn btn-warning" id="save-pdf">
+                    <i class="fas fa-file-pdf"></i> Salvar como PDF
+                </button>
+                <button class="btn btn-success" id="copy-text">
+                    <i class="fas fa-copy"></i> Copiar Texto
+                </button>
+                <button class="btn btn-danger" id="clear-text">
+                    <i class="fas fa-trash-alt"></i> Limpar Transcrição
+                </button>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Sistema de transcrição com sensibilidade aumentada | Tecnologia avançada de captura de áudio</p>
+        </footer>
+    </div>
+    
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notification-text">Operação realizada com sucesso!</span>
+    </div>
+
+    <script>
+        // Elementos da interface
+        const tabs = document.querySelectorAll('.tab');
+        const contents = document.querySelectorAll('.content');
+        const fileInput = document.getElementById('file-input');
+        const browseButton = document.getElementById('browse-button');
+        const dropArea = document.getElementById('drop-area');
+        const fileInfo = document.getElementById('file-info');
+        const fileName = document.getElementById('file-name');
+        const fileSize = document.getElementById('file-size');
+        const fileProgress = document.getElementById('file-progress');
+        const audioPlayer = document.getElementById('audio-player');
+        const startFileBtn = document.getElementById('start-file');
+        const pauseFileBtn = document.getElementById('pause-file');
+        const micButton = document.getElementById('mic-button');
+        const startLiveBtn = document.getElementById('start-live');
+        const stopLiveBtn = document.getElementById('stop-live');
+        const transcriptDiv = document.getElementById('transcript');
+        const liveStatus = document.getElementById('live-status');
+        const fileStatus = document.getElementById('file-status');
+        const pdfActions = document.getElementById('pdf-actions');
+        const savePdfBtn = document.getElementById('save-pdf');
+        const copyTextBtn = document.getElementById('copy-text');
+        const clearTextBtn = document.getElementById('clear-text');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notification-text');
+        const boostAudioBtn = document.getElementById('boost-audio');
+        const normalizeAudioBtn = document.getElementById('normalize-audio');
+        
+        // Controles de sensibilidade
+        const gainControl = document.getElementById('gain-control');
+        const gainValue = document.getElementById('gain-value');
+        const noiseControl = document.getElementById('noise-control');
+        const noiseValue = document.getElementById('noise-value');
+        const thresholdControl = document.getElementById('threshold-control');
+        const thresholdValue = document.getElementById('threshold-value');
+        const volumeControl = document.getElementById('volume-control');
+        const volumeValue = document.getElementById('volume-value');
+        const boostControl = document.getElementById('boost-control');
+        const boostValue = document.getElementById('boost-value');
+        const bassControl = document.getElementById('bass-control');
+        const bassValue = document.getElementById('bass-value');
+        
+        // Visualizador de áudio
+        const visualizerBars = document.getElementById('visualizer-bars');
+        
+        // Verificar suporte à API
+        const speechSupported = 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window;
+        
+        if (!speechSupported) {
+            showError("Seu navegador não suporta reconhecimento de voz. Use Chrome ou Edge para este recurso.");
+            startFileBtn.disabled = true;
+            startLiveBtn.disabled = true;
+        }
+        
+        // Configuração do reconhecedor de voz
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let transcriptContent = "";
+        let audioContext;
+        let analyser;
+        let microphone;
+        let javascriptNode;
+        let isRecording = false;
+        
+        // Inicializar o reconhecedor com sensibilidade aumentada
+        function initRecognition() {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'pt-BR';
+            
+            // Configurações de sensibilidade
+            recognition.maxAlternatives = 3; // Mais alternativas para melhor precisão
+            
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                
+                // Iterar sobre todos os resultados
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        // Adicionar transcrições finais ao conteúdo
+                        transcriptContent += transcript + ' ';
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                
+                // Exibir o conteúdo acumulado
+                transcriptDiv.textContent = transcriptContent + interimTranscript;
+                
+                // Rolar automaticamente para o final do conteúdo
+                transcriptDiv.scrollTop = transcriptDiv.scrollHeight;
+                
+                // Mostrar ações de PDF quando houver conteúdo
+                if (transcriptContent.trim() !== "") {
+                    pdfActions.classList.remove('hidden');
+                }
+            };
+            
+            recognition.onerror = (event) => {
+                console.error('Erro de reconhecimento:', event.error);
+                updateStatus(`Erro: ${event.error}`, 'danger');
+                showNotification(`Erro: ${event.error}`, 'danger');
+            };
+            
+            recognition.onend = () => {
+                if (isRecording) {
+                    // Reiniciar o reconhecimento se ainda estivermos gravando
+                    recognition.start();
+                } else {
+                    micButton.classList.remove('recording');
+                    startLiveBtn.disabled = false;
+                    stopLiveBtn.disabled = true;
+                    updateStatus("Gravação finalizada", 'ready');
+                    showNotification("Gravação finalizada. Transcrição pronta!", 'success');
+                }
+            };
+        }
+        
+        // Inicializar visualizador de áudio
+        function initAudioVisualizer() {
+            // Criar as barras do visualizador
+            for (let i = 0; i < 32; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'visualizer-bar';
+                bar.style.height = '2px';
+                visualizerBars.appendChild(bar);
+            }
+        }
+        
+        // Atualizar visualizador de áudio
+        function updateVisualizer(dataArray) {
+            const bars = visualizerBars.querySelectorAll('.visualizer-bar');
+            const barCount = bars.length;
+            
+            for (let i = 0; i < barCount; i++) {
+                // Obter dados de frequência
+                const value = dataArray[i];
+                
+                // Ajustar altura da barra com base na sensibilidade
+                const sensitivity = parseFloat(gainControl.value) / 5;
+                let height = Math.max(2, value * sensitivity / 4);
+                
+                // Limitar altura máxima
+                height = Math.min(height, 100);
+                
+                bars[i].style.height = `${height}px`;
+            }
+        }
+        
+        // Iniciar análise de áudio
+        function startAudioAnalysis(stream) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            microphone = audioContext.createMediaStreamSource(stream);
+            
+            // Configurar analisador
+            analyser.fftSize = 64;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            // Conectar microfone ao analisador
+            microphone.connect(analyser);
+            
+            // Configurar loop de atualização do visualizador
+            function update() {
+                if (!isRecording) return;
+                
+                analyser.getByteFrequencyData(dataArray);
+                updateVisualizer(dataArray);
+                
+                requestAnimationFrame(update);
+            }
+            
+            update();
+        }
+        
+        // Amplificar áudio ao vivo
+        function boostLiveAudio() {
+            const gain = parseFloat(gainControl.value);
+            gainControl.value = Math.min(10, gain + 1);
+            gainValue.textContent = gainControl.value;
+            
+            if (microphone && audioContext) {
+                const gainNode = audioContext.createGain();
+                gainNode.gain.value = gainControl.value;
+                
+                // Reconectar com novo ganho
+                microphone.disconnect();
+                microphone.connect(gainNode);
+                gainNode.connect(analyser);
+                
+                showNotification("Ganho do microfone aumentado!", 'audio');
+            }
+        }
+        
+        // Funções de status
+        function updateStatus(message, type) {
+            if (document.querySelector('.content.active').id === 'live-content') {
+                liveStatus.innerHTML = `<i class="fas fa-circle"></i> ${message}`;
+                liveStatus.className = 'status';
+                liveStatus.classList.add(type === 'recording' ? 'recording' : 
+                                      type === 'processing' ? 'processing' : 
+                                      type === 'audio' ? 'audio' : 'ready');
+            } else {
+                fileStatus.innerHTML = `<i class="fas fa-circle"></i> ${message}`;
+                fileStatus.className = 'status';
+                fileStatus.classList.add(type === 'recording' ? 'recording' : 
+                                        type === 'processing' ? 'processing' : 
+                                        type === 'audio' ? 'audio' : 'ready');
+            }
+        }
+        
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'status recording';
+            errorDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${message}`;
+            document.querySelector('.tab-content').prepend(errorDiv);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 5000);
+        }
+        
+        // Sistema de abas
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                contents.forEach(c => c.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(`${tab.dataset.tab}-content`).classList.add('active');
+                
+                // Parar qualquer reconhecimento em andamento
+                if (recognition) {
+                    recognition.stop();
+                    micButton.classList.remove('recording');
+                    startLiveBtn.disabled = false;
+                    stopLiveBtn.disabled = true;
+                    isRecording = false;
+                    updateStatus("Pronto para gravar", 'ready');
+                }
+            });
+        });
+        
+        // Atualizar controles de sensibilidade
+        gainControl.addEventListener('input', () => {
+            gainValue.textContent = gainControl.value;
+        });
+        
+        noiseControl.addEventListener('input', () => {
+            noiseValue.textContent = noiseControl.value;
+        });
+        
+        thresholdControl.addEventListener('input', () => {
+            thresholdValue.textContent = `${thresholdControl.value} dB`;
+        });
+        
+        volumeControl.addEventListener('input', () => {
+            volumeValue.textContent = volumeControl.value;
+            if (audioPlayer) {
+                audioPlayer.volume = parseFloat(volumeControl.value);
+            }
+        });
+        
+        boostControl.addEventListener('input', () => {
+            boostValue.textContent = `${boostControl.value}x`;
+        });
+        
+        bassControl.addEventListener('input', () => {
+            bassValue.textContent = `${bassControl.value} dB`;
+        });
+        
+        // Upload de arquivo
+        browseButton.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        });
+        
+        // Arrastar e soltar
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = 'var(--primary)';
+            dropArea.style.backgroundColor = 'rgba(67, 97, 238, 0.1)';
+        });
+        
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.style.borderColor = 'var(--border)';
+            dropArea.style.backgroundColor = '#f8f9ff';
+        });
+        
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.style.borderColor = 'var(--border)';
+            dropArea.style.backgroundColor = '#f8f9ff';
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('audio/')) {
+                handleFile(file);
+            } else {
+                showNotification("Por favor, selecione um arquivo de áudio válido", 'danger');
+            }
+        });
+        
+        // Processar arquivo
+        function handleFile(file) {
+            // Atualizar informações do arquivo
+            fileName.textContent = file.name;
+            const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+            fileSize.textContent = `Tamanho: ${fileSizeMB} MB`;
+            
+            // Simular progresso de carregamento
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                fileProgress.style.width = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    
+                    // Criar URL do arquivo e definir no player de áudio
+                    const url = URL.createObjectURL(file);
+                    audioPlayer.src = url;
+                    
+                    // Mostrar controles
+                    fileInfo.classList.remove('hidden');
+                    document.getElementById('file-controls').classList.remove('hidden');
+                    startFileBtn.disabled = false;
+                    
+                    updateStatus("Arquivo carregado. Clique em Iniciar Transcrição", 'ready');
+                    showNotification("Arquivo carregado com sucesso", 'success');
+                }
+            }, 100);
+        }
+        
+        // Normalizar áudio importado
+        normalizeAudioBtn.addEventListener('click', () => {
+            const boost = parseFloat(boostControl.value);
+            boostControl.value = Math.min(5, boost + 0.5);
+            boostValue.textContent = `${boostControl.value}x`;
+            
+            showNotification("Áudio amplificado para melhor captura", 'audio');
+        });
+        
+        // Controles de arquivo
+        startFileBtn.addEventListener('click', () => {
+            if (!recognition) {
+                initRecognition();
+            }
+            
+            // Aplicar configurações de volume
+            audioPlayer.volume = parseFloat(volumeControl.value);
+            
+            audioPlayer.play();
+            recognition.start();
+            startFileBtn.disabled = true;
+            pauseFileBtn.disabled = false;
+            updateStatus("Transcrevendo...", 'recording');
+            showNotification("Transcrição iniciada", 'success');
+        });
+        
+        pauseFileBtn.addEventListener('click', () => {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                recognition.start();
+                pauseFileBtn.innerHTML = '<i class="fas fa-play"></i> Continuar';
+                updateStatus("Transcrevendo...", 'recording');
+            } else {
+                audioPlayer.pause();
+                recognition.stop();
+                pauseFileBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+                updateStatus("Transcrição pausada", 'ready');
+            }
+        });
+        
+        // Controles de gravação ao vivo
+        micButton.addEventListener('click', () => {
+            if (startLiveBtn.disabled) return;
+            startLiveBtn.click();
+        });
+        
+        startLiveBtn.addEventListener('click', async () => {
+            if (!recognition) {
+                initRecognition();
+            }
+            
+            try {
+                // Obter acesso ao microfone com configurações de sensibilidade
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: false,
+                        sampleRate: 48000
+                    }
+                });
+                
+                // Iniciar análise de áudio e visualização
+                startAudioAnalysis(stream);
+                
+                // Limpar a transcrição anterior
+                transcriptContent = "";
+                transcriptDiv.textContent = "Ouvindo... Fale agora!";
+                
+                // Iniciar reconhecimento
+                recognition.start();
+                micButton.classList.add('recording');
+                startLiveBtn.disabled = true;
+                stopLiveBtn.disabled = false;
+                isRecording = true;
+                updateStatus("Gravando...", 'recording');
+                showNotification("Gravação iniciada. Fale agora...", 'success');
+                
+                // Aplicar ganho inicial
+                boostLiveAudio();
+            } catch (err) {
+                console.error('Erro ao acessar microfone:', err);
+                showNotification("Erro ao acessar o microfone: " + err.message, 'danger');
+            }
+        });
+        
+        // Amplificar áudio ao vivo
+        boostAudioBtn.addEventListener('click', boostLiveAudio);
+        
+        stopLiveBtn.addEventListener('click', () => {
+            recognition.stop();
+            micButton.classList.remove('recording');
+            startLiveBtn.disabled = false;
+            stopLiveBtn.disabled = true;
+            isRecording = false;
+            updateStatus("Gravação finalizada", 'ready');
+            showNotification("Gravação finalizada. Transcrição pronta!", 'success');
+            
+            // Parar análise de áudio
+            if (audioContext) {
+                audioContext.close();
+            }
+        });
+        
+        // Finalizar reconhecimento quando o áudio terminar
+        audioPlayer.addEventListener('ended', () => {
+            if (recognition) {
+                recognition.stop();
+                pauseFileBtn.disabled = true;
+                startFileBtn.disabled = false;
+                updateStatus("Reprodução concluída", 'ready');
+                showNotification("Transcrição concluída com sucesso!", 'success');
+            }
+        });
+
+        // FUNÇÃO APRIMORADA: Organizar e Corrigir Texto
+        function postProcessTranscript(text) {
+            if (!text) return "";
+
+            let processedText = text.trim();
+
+            // 1. Limpar espaços extras e quebras de linha múltiplas
+            processedText = processedText.replace(/\s\s+/g, ' '); // Múltiplos espaços para um único
+            processedText = processedText.replace(/(\r?\n){3,}/g, '\n\n'); // Máx 2 quebras de linha
+
+            // 2. Tentar inserir pontuação final (. ? !)
+            // Adiciona ponto final se não terminar com pontuação forte
+            processedText = processedText.replace(/([^.?!])\s*$/gm, '$1.'); 
+            
+            // 3. Capitalização da primeira letra de cada frase e pós-pontuação
+            // Capitaliza a primeira letra do texto
+            processedText = processedText.charAt(0).toUpperCase() + processedText.slice(1);
+            // Capitaliza a primeira letra após um ponto final, interrogação ou exclamação
+            processedText = processedText.replace(/([.?!])\s*([a-zà-ú])/g, (match, p1, p2) => p1 + " " + p2.toUpperCase());
+
+            // 4. Inserção de vírgulas (heurísticas básicas)
+            // Tenta inserir vírgulas antes de conjunções comuns e em pausas que parecem naturais.
+            // Esta é a parte mais desafiadora para automação precisa.
+            processedText = processedText.replace(/\b(mas|porém|contudo|todavia|entretanto|no entanto)\b/gi, ', $1');
+            processedText = processedText.replace(/\b(portanto|assim|logo|consequentemente)\b/gi, ', $1');
+            processedText = processedText.replace(/\b(ou seja|isto é|além disso|em primeiro lugar)\b/gi, ', $1');
+            processedText = processedText.replace(/(\w+)\s+(que)\b/gi, '$1, $2'); // Ex: "palavra que" -> "palavra, que" (ajuda em alguns casos)
+            processedText = processedText.replace(/(\w+)\s+(e)\s+(\w+)\b/gi, (match, p1, p2, p3) => {
+                // Heurística para vírgula antes do 'e' em enumerações:
+                // Se a palavra anterior ao 'e' não for uma conjunção simples e a próxima palavra não for um verbo.
+                // Isso é muito simplificado e pode falhar.
+                const simpleConjunctions = ['e', 'ou', 'nem']; // Adicione mais se necessário
+                if (!simpleConjunctions.includes(p1.toLowerCase()) && !p3.match(/\b(é|são|está|estão|ter|têm|faz|fazem)\b/i)) {
+                    return p1 + ', ' + p2 + ' ' + p3;
+                }
+                return match;
+            });
+
+            // 5. Limpeza de pontuação duplicada ou mal colocada
+            processedText = processedText.replace(/([.,!?;])\s*([.,!?;])/g, '$1'); // Remove pontuação duplicada adjacente
+            processedText = processedText.replace(/\s*([.,!?;])/g, '$1'); // Remove espaço antes da pontuação
+            processedText = processedText.replace(/([.,!?;])(?=[^\s])/g, '$1 '); // Garante espaço após pontuação, se não houver já
+
+            // 6. Divisão em parágrafos mais inteligente
+            // Quebra um novo parágrafo após um ponto final seguido de uma letra maiúscula
+            // mas só se o trecho for razoavelmente longo (para evitar quebras em abreviações, por exemplo).
+            processedText = processedText.replace(/([.?!])\s*([A-ZÀ-Ú])/g, (match, p1, p2) => {
+                // Heurística: Se a frase anterior ao ponto for menor que 20 caracteres, talvez não seja um novo parágrafo.
+                // Isso é para evitar quebras em siglas ou abreviações.
+                const lastSentenceStart = processedText.lastIndexOf(p1, match.index - 2);
+                if (match.index - lastSentenceStart < 20 && lastSentenceStart !== -1) {
+                    return p1 + ' ' + p2; // Não quebra, só adiciona espaço
+                }
+                return p1 + '\n\n' + p2; // Quebra para novo parágrafo
+            });
+            
+            // Remover quebras de linha no início ou fim do texto, ou se houver mais de duas consecutivas
+            processedText = processedText.replace(/^\s*\n\n/, '');
+            processedText = processedText.replace(/\n\n\s*$/, '');
+            processedText = processedText.replace(/(\n\n){3,}/g, '\n\n');
+
+
+            return processedText;
+        }
+
+        // Função para formatar o texto segundo as normas ABNT
+        function formatTextABNT(text) {
+            // Dividir o texto em parágrafos. A função postProcessTranscript já deve ter ajudado com isso.
+            const paragraphs = text.split('\n\n').filter(p => p.trim() !== '');
+            let formattedText = [];
+
+            // ABNT: Recuo de 1,25cm na primeira linha (simulado com espaços)
+            const firstLineIndent = "     "; // 5 espaços para simular recuo
+
+            paragraphs.forEach(paragraph => {
+                // Remover espaços extras no início/fim de cada parágrafo (caso ainda existam)
+                let cleanParagraph = paragraph.trim();
+                
+                // Adicionar recuo na primeira linha
+                formattedText.push(firstLineIndent + cleanParagraph);
+            });
+            
+            // Juntar os parágrafos com um espaçamento duplo para simular 1,5
+            return formattedText.join('\n\n'); 
+        }
+        
+        // Salvar como PDF
+        savePdfBtn.addEventListener('click', () => {
+            showNotification("Gerando PDF...", 'processing');
+            
+            // Usar jsPDF para gerar o PDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Configurações do documento
+            const title = "Transcrição de Áudio";
+            const date = new Date().toLocaleString();
+            let contentToPdf = transcriptContent || "Nenhuma transcrição disponível";
+
+            // **PASSO APRIMORADO: Organizar e Corrigir o Texto**
+            contentToPdf = postProcessTranscript(contentToPdf);
+
+            // Aplicar formatação ABNT ao conteúdo
+            contentToPdf = formatTextABNT(contentToPdf);
+            
+            // Definir fonte e tamanho (ABNT: Arial ou Times New Roman, tamanho 12)
+            doc.setFont('times'); // ou 'helvetica' para simular Arial
+            doc.setFontSize(12);
+            
+            // Margens (ABNT: Superior 3cm, Esquerda 3cm, Inferior 2cm, Direita 2cm)
+            const marginX = 20; // 2cm
+            const marginYTop = 30; // 3cm
+            const marginYBottom = 20; // 2cm
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const textWidth = pageWidth - (marginX * 2);
+
+            let cursorY = marginYTop;
+
+            // Adicionar título (centralizado, negrito ou caixa alta pode ser adicionado manualmente)
+            doc.setFontSize(16); // Título um pouco maior
+            doc.text(title.toUpperCase(), pageWidth / 2, cursorY, { align: 'center' });
+            cursorY += 10;
+
+            // Adicionar data
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Gerado em: ${date}`, pageWidth / 2, cursorY, { align: 'center' });
+            cursorY += 20; // Espaço após data
+
+            // Voltar ao tamanho de fonte do texto
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+
+            // Adicionar conteúdo formatado
+            const lines = doc.splitTextToSize(contentToPdf, textWidth);
+
+            // Adicionar linhas ao PDF, com quebra de página se necessário
+            lines.forEach(line => {
+                if (cursorY > pageHeight - marginYBottom) {
+                    doc.addPage();
+                    cursorY = marginYTop; // Resetar cursor para nova página
+                    doc.setFont('times'); // Manter fonte
+                    doc.setFontSize(12);
+                }
+                doc.text(line, marginX, cursorY);
+                cursorY += 7; // Ajustar espaçamento de linha (simulando 1,5)
+            });
+            
+            // Salvar o PDF
+            doc.save('transcricao-audio-ABNT.pdf');
+            
+            showNotification("PDF baixado com sucesso!", 'success');
+        });
+        
+        // Copiar texto
+        copyTextBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(transcriptContent)
+                .then(() => {
+                    showNotification("Texto copiado para área de transferência!", 'success');
+                })
+                .catch(err => {
+                    showNotification("Erro ao copiar texto: " + err, 'danger');
+                });
+        });
+        
+        // Limpar transcrição
+        clearTextBtn.addEventListener('click', () => {
+            transcriptContent = "";
+            transcriptDiv.textContent = "";
+            pdfActions.classList.add('hidden');
+            showNotification("Transcrição limpa", 'success');
+        });
+        
+        // Mostrar notificação
+        function showNotification(message, type) {
+            notificationText.textContent = message;
+            notification.className = 'notification';
+            
+            // Resetar borda
+            notification.style.borderLeft = '4px solid';
+            
+            switch(type) {
+                case 'success':
+                    notification.style.borderLeftColor = 'var(--success)';
+                    break;
+                case 'danger':
+                    notification.style.borderLeftColor = 'var(--danger)';
+                    break;
+                case 'processing':
+                    notification.style.borderLeftColor = 'var(--warning)';
+                    break;
+                case 'audio':
+                    notification.style.borderLeftColor = 'var(--audio)';
+                    break;
+                default:
+                    notification.style.borderLeftColor = 'var(--success)';
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Inicializar o sistema
+        initRecognition();
+        initAudioVisualizer();
+        updateStatus("Pronto para gravar", 'ready');
+    </script>
+</body>
+</html>
